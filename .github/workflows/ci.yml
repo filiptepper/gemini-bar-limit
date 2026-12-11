@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  build-test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: ./scripts/test.sh
+      - run: ./scripts/build.sh
+      - name: Verify bundle
+        run: |
+          APP=dist/GeminiBarLimit.app
+          lipo -info "$APP/Contents/MacOS/GeminiBarLimit" | grep -q arm64
+          lipo -info "$APP/Contents/MacOS/GeminiBarLimit" | grep -q x86_64
+          test "$(/usr/libexec/PlistBuddy -c 'Print :LSUIElement' "$APP/Contents/Info.plist")" = "true"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")" = "dev.local.geminibarlimit"
+          codesign --verify --deep --strict "$APP"

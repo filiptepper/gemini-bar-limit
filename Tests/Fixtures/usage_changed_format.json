@@ -1,0 +1,11 @@
+{
+  "conversation_id": "",
+  "status": "SUCCESS",
+  "response": "",
+  "command": {
+    "name": "usage",
+    "data": {
+      "description": "Schema changed"
+    }
+  }
+}

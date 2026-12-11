@@ -1,0 +1,110 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release SemVer (e.g. 0.2.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    outputs:
+      tag: ${{ steps.vars.outputs.tag }}
+      version: ${{ steps.vars.outputs.version }}
+      sha256: ${{ steps.pkg.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Prepare version and tag
+        id: vars
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            RAW="${{ inputs.version }}"
+            VERSION="${RAW#v}"
+            TAG="v${VERSION}"
+            echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Invalid SemVer: $RAW"; exit 1; }
+            CURRENT="$(tr -d '[:space:]' < VERSION)"
+            if [ "$CURRENT" != "$VERSION" ]; then
+              printf '%s\n' "$VERSION" > VERSION
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add VERSION
+              git commit -m "Bump version to $VERSION"
+              git push origin HEAD:main
+            fi
+            git tag -a "$TAG" -m "Release $TAG"
+            git push origin "$TAG"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            VERSION="${TAG#v}"
+            test "v$(tr -d '[:space:]' < VERSION)" = "$TAG"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - run: ./scripts/test.sh
+      - run: ./scripts/build.sh
+
+      - name: Package
+        id: pkg
+        run: |
+          ./scripts/package.sh
+          SHA256="$(awk '{print $1}' "dist/GeminiBarLimit-${{ steps.vars.outputs.version }}-macOS.zip.sha256")"
+          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.vars.outputs.tag }}"
+          VERSION="${{ steps.vars.outputs.version }}"
+          gh release create "$TAG" \
+            "dist/GeminiBarLimit-${VERSION}-macOS.zip" \
+            "dist/GeminiBarLimit-${VERSION}-macOS.zip.sha256" \
+            "dist/GeminiBarLimit-macOS.zip" \
+            --title "GeminiBarLimit $TAG" \
+            --generate-notes \
+            --notes "Ad-hoc signed, **not notarized**: on first launch use **System Settings → Privacy & Security → Open Anyway**. Requires Antigravity CLI (\`agy\`) installed and signed in."
+
+  update-homebrew-tap:
+    needs: release
+    if: ${{ secrets.HOMEBREW_TAP_TOKEN != '' }}
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: repo
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: filiptepper/homebrew-tap
+          ref: master
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: tap
+
+      - name: Update cask in homebrew-tap
+        run: |
+          VERSION="${{ needs.release.outputs.version }}"
+          SHA256="${{ needs.release.outputs.sha256 }}"
+          mkdir -p tap/Casks
+          cp repo/packaging/gemini-bar-limit.rb tap/Casks/gemini-bar-limit.rb
+          sed -i '' -E "s/^  version \".*\"/  version \"${VERSION}\"/" tap/Casks/gemini-bar-limit.rb
+          sed -i '' -E "s/^  sha256 \".*\"/  sha256 \"${SHA256}\"/" tap/Casks/gemini-bar-limit.rb
+          brew style tap/Casks/gemini-bar-limit.rb
+          cd tap
+          if git diff --quiet && [ -z "$(git status --porcelain Casks/gemini-bar-limit.rb)" ]; then
+            echo "Cask already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/gemini-bar-limit.rb
+          git commit -m "Update gemini-bar-limit to ${VERSION}"
+          git push origin master
