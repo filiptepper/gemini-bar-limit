@@ -3,7 +3,7 @@
 
 cask "gemini-bar-limit" do
   version "0.1.0"
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  sha256 "790ba5e1f255e7d666bccc820f11fed1e69442d475239dade30c4348cd3daff1"
 
   url "https://github.com/filiptepper/gemini-bar-limit/releases/download/v#{version}/GeminiBarLimit-#{version}-macOS.zip"
   name "GeminiBarLimit"
