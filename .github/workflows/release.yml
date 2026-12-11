@@ -19,6 +19,7 @@ jobs:
       tag: ${{ steps.vars.outputs.tag }}
       version: ${{ steps.vars.outputs.version }}
       sha256: ${{ steps.pkg.outputs.sha256 }}
+      tap_enabled: ${{ steps.tap.outputs.enabled }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -59,6 +60,17 @@ jobs:
           SHA256="$(awk '{print $1}' "dist/GeminiBarLimit-${{ steps.vars.outputs.version }}-macOS.zip.sha256")"
           echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
 
+      - name: Check tap token
+        id: tap
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          if [ -n "$TAP_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -75,7 +87,7 @@ jobs:
 
   update-homebrew-tap:
     needs: release
-    if: ${{ secrets.HOMEBREW_TAP_TOKEN != '' }}
+    if: ${{ needs.release.outputs.tap_enabled == 'true' }}
     runs-on: macos-15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -90,6 +102,8 @@ jobs:
           path: tap
 
       - name: Update cask in homebrew-tap
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
         run: |
           VERSION="${{ needs.release.outputs.version }}"
           SHA256="${{ needs.release.outputs.sha256 }}"
