@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2 - 2026-12-12
+
+- Redesigned menu bar popover with progress bars, clean flat layout, and a compact `Settings` menu.
+
 ## 0.1.1 - 2026-12-12
 
 - Developer ID signed and Apple notarized (stapled `.app` bundle).
