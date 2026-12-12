@@ -22,8 +22,6 @@ cask "gemini-bar-limit" do
   zap trash: "~/Library/Preferences/dev.local.geminibarlimit.plist"
 
   caveats <<~EOS
-    GeminiBarLimit is not notarized by Apple. On first launch macOS may block it:
-    open System Settings > Privacy & Security and choose "Open Anyway".
-    It requires Antigravity CLI (`agy`) to be installed and signed in.
+    GeminiBarLimit requires Antigravity CLI (`agy`) to be installed and signed in.
   EOS
 end

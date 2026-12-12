@@ -25,8 +25,6 @@ brew install --cask filiptepper/tap/gemini-bar-limit
 
 Download [**GeminiBarLimit-macOS.zip**](https://github.com/filiptepper/gemini-bar-limit/releases/latest/download/GeminiBarLimit-macOS.zip), unzip, and move `GeminiBarLimit.app` to **Applications**.
 
-> First launch: the app is ad-hoc signed and not notarized. If macOS blocks it, open **System Settings → Privacy & Security** and click **Open Anyway**.
-
 ## Build & Test from Source
 
 ```sh

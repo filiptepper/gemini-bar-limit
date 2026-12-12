@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1 - 2026-12-12
+
+- Developer ID signed and Apple notarized (stapled `.app` bundle).
+- Fixed Homebrew Caskroom symlink detection in `AppUpdater`.
+
 ## 0.1.0 - 2026-12-11
 
 - Native macOS menu bar display (`G: N%`) backed by `agy -p /usage --output-format json`.
