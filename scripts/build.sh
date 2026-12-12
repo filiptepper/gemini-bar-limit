@@ -48,8 +48,14 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 
-# Ad-hoc signature only. This is NOT Developer ID signing and the app is NOT notarized.
-codesign --force --sign - "$APP"
+CODESIGN_IDENTITY="${CODESIGN_IDENTITY:--}"
+if [ "$CODESIGN_IDENTITY" = "-" ]; then
+  # Ad-hoc signature only (local dev / PR CI).
+  codesign --force --sign - "$APP"
+else
+  codesign --force --deep --options runtime --timestamp --sign "$CODESIGN_IDENTITY" "$APP"
+  codesign --verify --deep --strict "$APP"
+fi
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 echo "Built $APP (v$VERSION)"
 lipo -info "$APP/Contents/MacOS/GeminiBarLimit"

@@ -301,7 +301,7 @@ final class AppUpdater: ObservableObject {
     ) -> UpdateInstallMode {
         let resolved = bundleURL.resolvingSymlinksInPath()
         guard resolved.pathExtension == "app" else { return .manual }
-        if resolved.path.contains("/Caskroom/") { return .homebrew }
+        if bundleURL.path.contains("/Caskroom/") || resolved.path.contains("/Caskroom/") { return .homebrew }
         let parent = bundleURL.deletingLastPathComponent()
         guard isWritable(bundleURL.path) && isWritable(parent.path) else { return .manual }
         return .selfReplace
